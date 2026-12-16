@@ -199,7 +199,8 @@ let pairs={};
 let busy=false;
 let revolut=new Set(JSON.parse(localStorage.getItem("cryptoRevolut")||"[]"));
 let history=JSON.parse(localStorage.getItem("cryptoHistory")||"[]");
-const API="https://api.binance.com/api/v3/";
+const HOSTS=["https://api.binance.com/api/v3/","https://data-api.binance.vision/api/v3/"];
+let API=HOSTS[0];
 
 function tr(k){return T[lang][k]||T.cs[k]||k}
 function setLanguage(v){
@@ -271,16 +272,19 @@ function analyze(k){
  if(volumeRatio>1.5&&momentum<0)sell+=8;
  return {price:p,rsi:r,e20,e50,support,resistance,volumeRatio,momentum,buy:Math.round(clamp(buy,0,100)),sell:Math.round(clamp(sell,0,100)),trend};
 }
-async function getJSON(url){
- const r=await fetch(url);
- if(!r.ok)throw Error("HTTP "+r.status);
- return r.json();
+async function getJSON(url,ms=15000){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+ try{
+  const r=await fetch(url,{signal:c.signal});
+  if(!r.ok)throw Error("HTTP "+r.status);
+  return await r.json();
+ }finally{clearTimeout(t)}
 }
 async function mapPairs(){
- const info=await getJSON(API+"exchangeInfo");
+ const list=await getJSON(API+"ticker/price",20000);
  pairs={};
- info.symbols.forEach(s=>{
-  if(s.quoteAsset==="USDT"&&s.status==="TRADING"&&s.isSpotTradingAllowed!==false&&!pairs[s.baseAsset])pairs[s.baseAsset]=s.symbol;
+ list.forEach(s=>{
+  if(s.symbol.endsWith("USDT")){const b=s.symbol.slice(0,-4);if(b&&!pairs[b])pairs[b]=s.symbol}
  });
 }
 async function runBatch(items,limit,fn){
@@ -419,8 +423,6 @@ function render(){
   </div>`;
  }).join("")||tr("noResults");
 }
-async function loadData(){
- if(busy)return;busy=true;
- document.getElementById("status").textContent=tr("loading");
- try{
-  const list=await getJSON("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=mar
+async function pickApi(){
+ for(const h of HOSTS){
+  try{await g
