@@ -1,0 +1,82 @@
+
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Krypto radar</title>
+<style>
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+h1 { color: #43d9a3; }
+.card {
+  background: #1d2b40;
+  padding: 15px;
+  margin: 12px 0;
+  border-radius: 12px;
+}
+.price { font-size: 24px; font-weight: bold; }
+button {
+  background: #43d9a3;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h1>🚀 Krypto radar</h1>
+<p>Automatické sledování kryptoměn</p>
+
+<div id="status">Načítám data...</div>
+<div id="coins"></div>
+
+<script>
+const coins = ["bitcoin", "ethereum", "solana", "origintrail", "cron​​os"];
+
+async function update() {
+  document.getElementById("status").innerText =
+    "Poslední kontrola: " + new Date().toLocaleTimeString("cs-CZ");
+
+  try {
+    const url = "https://api.coingecko.com/api/v3/simple/price?ids=" +
+      coins.join(",") + "&vs_currencies=usd&include_24hr_change=true";
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Chyba API");
+
+    const data = await response.json();
+
+    document.getElementById("coins").innerHTML = coins.map(id => {
+      const coin = data[id];
+      if (!coin) return "";
+
+      const change = coin.usd_24h_change;
+      return `
+        <div class="card">
+          <h3>${id.toUpperCase()}</h3>
+          <div class="price">$${coin.usd}</div>
+          <p style="color:${change >= 0 ? '#43d9a3' : '#ff6868'}">
+            ${change.toFixed(2)} % za 24 hodin
+          </p>
+        </div>`;
+    }).join("");
+
+  } catch (error) {
+    document.getElementById("status").innerText =
+      "Nepodařilo se načíst data. Zkusíme to znovu.";
+  }
+}
+
+update();
+setInterval(update, 5 * 60 * 1000);
+</script>
+
+</body>
+</html>
