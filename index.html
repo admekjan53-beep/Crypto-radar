@@ -95,19 +95,15 @@ color:#94a3b8;
 <body>
 
 <h1>₿ Krypto Radar PRO</h1>
-  >
 
-<div class="panel">
-<div id="status" class="status">
-Načítám data...
+<div class="panel" id="marketInfo">
+📊 Načítám stav trhu...
 </div>
 
-<input
-id="search"
-placeholder="Hledat kryptoměnu..."
-oninput="render()">
+<div class="panel" id="bestCoin">
+🏆 Hledám nejlepší příležitost...
 </div>
-
+  
 <div id="coins"></div>
 
 <script>
@@ -175,7 +171,42 @@ c.symbol.toLowerCase().includes(search)
 filtered.sort((a,b)=>
 scoreCoin(b)-scoreCoin(a)
 );
+const positive =
+coins.filter(
+x => x.price_change_percentage_24h > 0
+).length;
 
+document.getElementById("marketInfo").innerHTML=
+`
+<h3>📊 Stav trhu</h3>
+
+Roste:
+<b class="green">${positive}</b> z ${coins.length} kryptoměn
+`;
+ const best =
+[...coins]
+.sort(
+(a,b)=>
+scoreCoin(b)-scoreCoin(a)
+)[0];
+
+if(best){
+
+ document.getElementById(
+ "bestCoin"
+ ).innerHTML =
+
+ `
+ <h3>🏆 Nejlepší příležitost</h3>
+
+ <b>${best.name}</b><br>
+ Cena: $${best.current_price.toLocaleString()}<br>
+ Smart Score:
+ ${scoreCoin(best)}/100
+ `;
+
+  }
+  
 container.innerHTML=
 filtered.map(c => {
 
