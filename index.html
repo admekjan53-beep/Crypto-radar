@@ -1,419 +1,282 @@
-
 <!DOCTYPE html>
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+
 <title>Krypto Radar PRO</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:14px;background:#101827;color:white;font-family:Arial,sans-serif}
-h1{color:#43d9a3;font-size:24px}
-.sub,small{color:#9eafc3;font-size:12px}
-.panel,.coin{background:#1d2b40;padding:14px;border-radius:12px;margin:12px 0}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.stat{background:#263950;padding:12px;border-radius:9px;font-size:12px}
-.stat b{display:block;font-size:22px;margin-top:5px}
-input,select,button{padding:12px;border:0;border-radius:8px;font-size:14px}
-input,select{background:#263950;color:white;width:100%;margin:5px 0}
-button{background:#43d9a3;color:#102018;font-weight:bold}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.coin{border:1px solid #30445e}
-.top{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.name{font-weight:bold;font-size:16px}
-.symbol{font-size:11px;color:#9eafc3}
-.price{font-size:22px;font-weight:bold;margin:10px 0}
-.green{color:#43d9a3}.red{color:#ff7373}.yellow{color:#ffc45b}
-.badge{font-size:10px;padding:5px 7px;border-radius:6px;background:#34465d}
-.scorebox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.scorecard{background:#263950;padding:10px;border-radius:9px}
-.score{font-size:23px;font-weight:bold}
-.bar{height:6px;background:#34465d;border-radius:8px;overflow:hidden;margin-top:6px}
-.fill{height:100%;background:#43d9a3}
-.details{font-size:12px;color:#bdc9d8;line-height:1.9}
-.revolut{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:12px}
-.revolut input{width:auto;margin:0}
-hr{border:0;border-top:1px solid #34465d;margin:12px 0}
-.history{font-size:12px;line-height:1.8;border-bottom:1px solid #34465d;padding:8px 0}
-.lang{width:105px}
+
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
+}
+
+body{
+background:#0f172a;
+color:white;
+font-family:Arial,sans-serif;
+padding:15px;
+}
+
+h1{
+margin-bottom:10px;
+color:#22c55e;
+}
+
+.panel{
+background:#1e293b;
+padding:15px;
+border-radius:12px;
+margin-bottom:15px;
+}
+
+input{
+width:100%;
+padding:12px;
+border:none;
+border-radius:8px;
+background:#334155;
+color:white;
+}
+
+.coin{
+background:#1e293b;
+padding:15px;
+border-radius:12px;
+margin-bottom:10px;
+}
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:8px;
+}
+
+.price{
+font-size:22px;
+font-weight:bold;
+margin:8px 0;
+}
+
+.green{
+color:#22c55e;
+}
+
+.red{
+color:#ef4444;
+}
+
+.yellow{
+color:#eab308;
+}
+
+.score{
+font-size:20px;
+font-weight:bold;
+margin-top:8px;
+}
+
+.signal{
+margin-top:6px;
+font-weight:bold;
+}
+
+.status{
+margin-bottom:10px;
+color:#94a3b8;
+}
+
 </style>
 </head>
 <body>
 
-<div class="top">
- <div>
-  <h1>🚀 KRYPTO RADAR PRO</h1>
-  <div class="sub" id="subtitle"></div>
- </div>
- <select id="language" class="lang" onchange="setLanguage(this.value)">
-  <option value="cs">Čeština</option>
-  <option value="en">English</option>
-  <option value="de">Deutsch</option>
- </select>
-</div>
+<h1>🚀 Krypto Radar PRO</h1>
 
 <div class="panel">
- <div id="status">Connecting...</div>
- <div class="stats">
-  <div class="stat"><span data-t="analyzed"></span><b id="count">0</b></div>
-  <div class="stat"><span data-t="buys"></span><b class="green" id="buycount">0</b></div>
-  <div class="stat"><span data-t="sells"></span><b class="red" id="sellcount">0</b></div>
-  <div class="stat"><span data-t="revolut"></span><b id="revcount">0</b></div>
- </div>
- <p class="sub" id="updated"></p>
- <button onclick="loadData()" data-t="refresh"></button>
+<div id="status" class="status">
+Načítám data...
 </div>
 
-<div class="panel">
- <b data-t="searchTitle"></b>
- <input id="search" placeholder="Hledat..." oninput="render()">
- <div class="controls">
-  <select id="sort" onchange="render()">
-   <option value="buy" data-t="bestBuy"></option>
-   <option value="sell" data-t="bestSell"></option>
-   <option value="change" data-t="movement"></option>
-   <option value="volume" data-t="volume"></option>
-  </select>
-  <select id="filter" onchange="render()">
-   <option value="all" data-t="all"></option>
-   <option value="buy" data-t="buyOnly"></option>
-   <option value="sell" data-t="sellOnly"></option>
-   <option value="rev" data-t="revOnly"></option>
-   <option value="data" data-t="analyzedOnly"></option>
-  </select>
- </div>
+<input
+id="search"
+placeholder="Hledat kryptoměnu..."
+oninput="render()">
 </div>
 
 <div id="coins"></div>
 
-<div class="panel">
- <h3 data-t="historyTitle"></h3>
- <div class="sub" data-t="historyInfo"></div>
- <div class="stats">
-  <div class="stat"><span data-t="evaluated"></span><b id="evaluated">0</b></div>
-  <div class="stat"><span data-t="success"></span><b id="success" class="green">0%</b></div>
- </div>
- <div id="history"></div>
- <button onclick="clearHistory()" style="margin-top:12px;background:#34465d;color:white" data-t="clear"></button>
-</div>
-
-<div class="panel">
- <h3 data-t="legend"></h3>
- <p class="green" data-t="strongBuy"></p>
- <p class="green" data-t="buy"></p>
- <p data-t="neutral"></p>
- <p class="yellow" data-t="weak"></p>
- <p class="red" data-t="strongSell"></p>
- <hr>
- <small data-t="disclaimer"></small>
-</div>
-
 <script>
-window.addEventListener("error",e=>{const st=document.getElementById("status");if(st)st.textContent="⚠️ JS chyba: "+e.message});
-window.addEventListener("unhandledrejection",e=>{const st=document.getElementById("status");if(st)st.textContent="⚠️ Chyba: "+(e.reason&&e.reason.message||e.reason)});
-const LS=(()=>{const mem={};let ok=true;try{localStorage.setItem("_t","1");localStorage.removeItem("_t")}catch(e){ok=false}
- return {getItem:k=>ok?localStorage.getItem(k):(mem[k]??null),setItem:(k,v)=>{if(ok){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}else mem[k]=v}}})();
-const T={
-cs:{
-subtitle:"100 kryptoměn · technická analýza · 5 minut",
-analyzed:"Analyzované měny",buys:"Nákupní signály",sells:"Prodejní signály",revolut:"Revolut",
-refresh:"↻ Aktualizovat nyní",searchTitle:"🔎 Vyhledávání a filtry",bestBuy:"Nejlepší nákup",bestSell:"Nejlepší prodej",
-movement:"Největší pohyb",volume:"Nejvyšší objem",all:"Všechny měny",buyOnly:"Možný nákup",
-sellOnly:"Možný prodej",revOnly:"Pouze Revolut",analyzedOnly:"Jen analyzované",
-historyTitle:"📊 Úspěšnost obchodních signálů",
-historyInfo:"Výsledky po 15, 30 a 60 minutách od vzniku signálu.",
-evaluated:"Vyhodnocené kontroly",success:"Úspěšnost",clear:"Smazat historii",
-legend:"Jak číst skóre",strongBuy:"80–100: Velmi zajímavý signál",buy:"65–79: Zajímavý signál",
-neutral:"45–64: Neutrální situace",weak:"30–44: Slabý signál",strongSell:"0–29: Velmi slabý signál",
-disclaimer:"Skóre není zárukou zisku. Historie se ukládá pouze v tomto prohlížeči. Úspěšnost znamená pouze správný směr pohybu ceny, nikoliv skutečný čistý zisk po poplatcích.",
-connecting:"Připojuji zdroje dat...",loading:"Načítám seznam kryptoměn...",
-pairs:"Připravuji burzovní páry...",analyzing:"Analyzuji dokončené svíčky...",
-done:"🟢 Analýza dokončena",error:"Chyba",updated:"Aktualizováno",
-trendUp:"↗ ROSTOUCÍ TREND",trendDown:"↘ KLESAJÍCÍ TREND",
-strong:"Silný signál",possibleBuy:"Možný nákup",wait:"Čekat",
-possibleSell:"Možný prodej",hold:"Držet / sledovat",
-rsi:"RSI (14)",five:"Změna posledních 5 min",ratio:"Poměr objemu",
-ema20:"EMA 20",ema50:"EMA 50",support:"Podpora",resistance:"Odpor",
-day:"Změna 24h",revCheck:"Dostupná na Revolutu – ověřeno mnou",
-noPair:"Bez dostupného páru Binance USDT",noResults:"Žádné výsledky",
-buySignal:"NÁKUP",sellSignal:"PRODEJ",historyEmpty:"Zatím žádné signály.",
-pending:"Čeká",win:"Správný směr",loss:"Špatný směr",
-buyAt:"Nákupní signál",sellAt:"Prodejní signál",
-minutes:"min",price:"Cena",clearConfirm:"Opravdu smazat celou historii signálů?"
-},
-en:{
-subtitle:"100 cryptocurrencies · technical analysis · 5 minutes",
-analyzed:"Analyzed coins",buys:"Buy signals",sells:"Sell signals",revolut:"Revolut",
-refresh:"↻ Refresh now",searchTitle:"🔎 Search and filters",bestBuy:"Best buy",bestSell:"Best sell",
-movement:"Biggest movement",volume:"Highest volume",all:"All coins",buyOnly:"Potential buy",
-sellOnly:"Potential sell",revOnly:"Revolut only",analyzedOnly:"Analyzed only",
-historyTitle:"📊 Trading signal performance",
-historyInfo:"Results after 15, 30 and 60 minutes from signal creation.",
-evaluated:"Evaluated checks",success:"Success rate",clear:"Clear history",
-legend:"Score guide",strongBuy:"80–100: Very interesting signal",buy:"65–79: Interesting signal",
-neutral:"45–64: Neutral",weak:"30–44: Weak signal",strongSell:"0–29: Very weak signal",
-disclaimer:"Scores do not guarantee profit. History is stored only in this browser. Success means correct price direction, not actual net profit after fees.",
-connecting:"Connecting to data sources...",loading:"Loading cryptocurrencies...",
-pairs:"Preparing exchange pairs...",analyzing:"Analyzing completed candles...",
-done:"🟢 Analysis complete",error:"Error",updated:"Updated",
-trendUp:"↗ UPTREND",trendDown:"↘ DOWNTREND",
-strong:"Strong signal",possibleBuy:"Potential buy",wait:"Wait",
-possibleSell:"Potential sell",hold:"Hold / watch",
-rsi:"RSI (14)",five:"Last 5 min change",ratio:"Volume ratio",
-ema20:"EMA 20",ema50:"EMA 50",support:"Support",resistance:"Resistance",
-day:"24h change",revCheck:"Available on Revolut – verified by me",
-noPair:"No Binance USDT pair",noResults:"No results",
-buySignal:"BUY",sellSignal:"SELL",historyEmpty:"No signals yet.",
-pending:"Pending",win:"Correct direction",loss:"Wrong direction",
-buyAt:"Buy signal",sellAt:"Sell signal",
-minutes:"min",price:"Price",clearConfirm:"Really delete all signal history?"
-},
-de:{
-subtitle:"100 Kryptowährungen · technische Analyse · 5 Minuten",
-analyzed:"Analysierte Coins",buys:"Kaufsignale",sells:"Verkaufssignale",revolut:"Revolut",
-refresh:"↻ Jetzt aktualisieren",searchTitle:"🔎 Suche und Filter",bestBuy:"Bester Kauf",bestSell:"Bester Verkauf",
-movement:"Größte Bewegung",volume:"Höchstes Volumen",all:"Alle Coins",buyOnly:"Möglicher Kauf",
-sellOnly:"Möglicher Verkauf",revOnly:"Nur Revolut",analyzedOnly:"Nur analysierte",
-historyTitle:"📊 Erfolgsquote der Handelssignale",
-historyInfo:"Ergebnisse nach 15, 30 und 60 Minuten ab Signalerstellung.",
-evaluated:"Ausgewertete Prüfungen",success:"Erfolgsquote",clear:"Verlauf löschen",
-legend:"Bewertung",strongBuy:"80–100: Sehr interessantes Signal",buy:"65–79: Interessantes Signal",
-neutral:"45–64: Neutral",weak:"30–44: Schwaches Signal",strongSell:"0–29: Sehr schwaches Signal",
-disclaimer:"Die Bewertung garantiert keinen Gewinn. Der Verlauf wird nur in diesem Browser gespeichert. Erfolg bedeutet richtige Kursrichtung, nicht tatsächlichen Nettogewinn nach Gebühren.",
-connecting:"Verbinde Datenquellen...",loading:"Lade Kryptowährungen...",
-pairs:"Bereite Handelspaare vor...",analyzing:"Analysiere abgeschlossene Kerzen...",
-done:"🟢 Analyse abgeschlossen",error:"Fehler",updated:"Aktualisiert",
-trendUp:"↗ AUFWÄRTSTREND",trendDown:"↘ ABWÄRTSTREND",
-strong:"Starkes Signal",possibleBuy:"Möglicher Kauf",wait:"Warten",
-possibleSell:"Möglicher Verkauf",hold:"Halten / beobachten",
-rsi:"RSI (14)",five:"Letzte 5 Min.",ratio:"Volumenverhältnis",
-ema20:"EMA 20",ema50:"EMA 50",support:"Unterstützung",resistance:"Widerstand",
-day:"24h Änderung",revCheck:"Auf Revolut verfügbar – von mir bestätigt",
-noPair:"Kein Binance-USDT-Paar",noResults:"Keine Ergebnisse",
-buySignal:"KAUF",sellSignal:"VERKAUF",historyEmpty:"Noch keine Signale.",
-pending:"Ausstehend",win:"Richtige Richtung",loss:"Falsche Richtung",
-buyAt:"Kaufsignal",sellAt:"Verkaufssignal",
-minutes:"Min.",price:"Preis",clearConfirm:"Den gesamten Signalverlauf wirklich löschen?"
+
+let coins=[];
+
+function scoreCoin(c){
+
+let score=50;
+
+if(c.price_change_percentage_24h > 8) score += 25;
+else if(c.price_change_percentage_24h > 4) score += 15;
+else if(c.price_change_percentage_24h > 0) score += 8;
+
+if(c.market_cap_rank <= 10) score += 10;
+
+if(c.total_volume > 1000000000){
+score += 10;
 }
+
+score=Math.max(0,Math.min(100,score));
+
+return score;
+}
+
+function recommendation(score){
+
+if(score>=80){
+return {
+text:"🟢 BUY",
+class:"green"
+};
+}
+
+if(score>=60){
+return {
+text:"🟡 HOLD",
+class:"yellow"
+};
+}
+
+return {
+text:"🔴 SELL",
+class:"red"
 };
 
-let lang=LS.getItem("cryptoLang")||"cs";
-let coins=[];
-let pairs={};
-let busy=false;
-let revolut=new Set(JSON.parse(LS.getItem("cryptoRevolut")||"[]"));
-let history=JSON.parse(LS.getItem("cryptoHistory")||"[]");
-const HOSTS=["https://api.binance.com/api/v3/","https://data-api.binance.vision/api/v3/"];
-let API=HOSTS[0];
-
-function tr(k){return T[lang][k]||T.cs[k]||k}
-function setLanguage(v){
- lang=v;LS.setItem("cryptoLang",v);
- document.documentElement.lang=v;translate();render();renderHistory();
-}
-function translate(){
- document.getElementById("subtitle").textContent=tr("subtitle");
- document.querySelectorAll("[data-t]").forEach(el=>{
-  const k=el.dataset.t;
-  if(el.tagName==="OPTION")el.textContent=tr(k);
-  else el.textContent=tr(k);
- });
- document.getElementById("language").value=lang;
-}
-function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
-function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
-function fmt(n){
- if(n==null)return "–";
- return new Intl.NumberFormat(lang==="cs"?"cs-CZ":lang==="de"?"de-DE":"en-US",{maximumFractionDigits:n<1?7:2}).format(n)+" $";
-}
-function compact(n){
- return n?new Intl.NumberFormat(lang==="cs"?"cs-CZ":lang==="de"?"de-DE":"en-US",{notation:"compact",maximumFractionDigits:2}).format(n):"–";
-}
-function pct(n){return n==null?"–":(n>0?"+":"")+n.toFixed(2)+" %"}
-function esc(s){
- return String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
-}
-function ema(v,p){
- if(v.length<p)return null;
- let e=avg(v.slice(0,p)),k=2/(p+1);
- for(let i=p;i<v.length;i++)e=v[i]*k+e*(1-k);
- return e;
-}
-function rsi(v,p=14){
- if(v.length<=p)return 50;
- let g=0,l=0;
- for(let i=v.length-p;i<v.length;i++){
-  let d=v[i]-v[i-1];if(d>0)g+=d;else l-=d;
- }
- if(l===0)return 100;
- return 100-100/(1+g/l);
-}
-function analyze(k){
- // Poslední svíčka je otevřená, proto ji vynecháme.
- k=k.slice(0,-1);
- const close=k.map(x=>+x[4]),high=k.map(x=>+x[2]),low=k.map(x=>+x[3]),vol=k.map(x=>+x[5]);
- const p=close.at(-1),prev=close.at(-2),r=rsi(close);
- const e20=ema(close,20),e50=ema(close,50);
- const support=Math.min(...low.slice(-24)),resistance=Math.max(...high.slice(-24));
- const volumeAvg=avg(vol.slice(-21,-1));
- const volumeRatio=volumeAvg?vol.at(-1)/volumeAvg:1;
- const momentum=prev?(p/prev-1)*100:0;
- const trend=e20&&e50?(e20>e50?1:-1):0;
- const nearSupport=(p-support)/p*100,nearResistance=(resistance-p)/p*100;
- const recent=close.slice(-12);
- const bounce=(p-Math.min(...recent))/p*100;
- const fade=(Math.max(...recent)-p)/p*100;
- let buy=50,sell=50;
- if(r<25)buy+=19;else if(r<35)buy+=13;else if(r<45)buy+=6;else if(r>75)buy-=12;
- if(r>80)sell+=19;else if(r>70)sell+=13;else if(r>60)sell+=6;else if(r<25)sell-=10;
- if(trend===1){buy+=9;sell-=6}
- if(trend===-1){buy-=7;sell+=8}
- if(nearSupport<0.7)buy+=12;else if(nearSupport<1.5)buy+=7;
- if(nearResistance<0.7)sell+=12;else if(nearResistance<1.5)sell+=7;
- if(momentum>0&&bounce>0.15)buy+=8;
- if(momentum<0&&fade>0.15)sell+=8;
- if(volumeRatio>1.5&&momentum>0)buy+=8;
- if(volumeRatio>1.5&&momentum<0)sell+=8;
- return {price:p,rsi:r,e20,e50,support,resistance,volumeRatio,momentum,buy:Math.round(clamp(buy,0,100)),sell:Math.round(clamp(sell,0,100)),trend};
-}
-async function getJSON(url,ms=15000){
- const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
- try{
-  const r=await fetch(url,{signal:c.signal});
-  if(!r.ok)throw Error("HTTP "+r.status);
-  return await r.json();
- }finally{clearTimeout(t)}
-}
-async function mapPairs(){
- const list=await getJSON(API+"ticker/price",20000);
- pairs={};
- list.forEach(s=>{
-  if(s.symbol.endsWith("USDT")){const b=s.symbol.slice(0,-4);if(b&&!pairs[b])pairs[b]=s.symbol}
- });
-}
-async function runBatch(items,limit,fn){
- const out=new Array(items.length);let next=0;
- async function worker(){
-  while(next<items.length){let i=next++;out[i]=await fn(items[i])}
- }
- await Promise.all(Array.from({length:limit},worker));return out;
-}
-async function processCoin(c){
- const pair=pairs[c.symbol.toUpperCase()];
- if(!pair)return {...c,analysis:null};
- try{
-  const k=await getJSON(API+"klines?symbol="+pair+"&interval=5m&limit=100");
-  if(!Array.isArray(k)||k.length<56)throw Error("No candles");
-  return {...c,analysis:analyze(k),pair};
- }catch(e){return {...c,analysis:null,pair}}
 }
 
-// Signály se ukládají jen při překročení hranice nebo po 60 minutách.
-function recordSignals(){
- const now=Date.now();
- for(const c of coins){
-  if(!c.analysis)continue;
-  for(const type of ["buy","sell"]){
-   const score=c.analysis[type];
-   if(score<75)continue;
-   const last=history.find(x=>x.id===c.id&&x.type===type&&now-x.time<60*60*1000);
-   if(last)continue;
-   history.unshift({
-    id:c.id,name:c.name,symbol:c.symbol,type,
-    score,price:c.analysis.price,time:now,
-    checks:{15:null,30:null,60:null}
-   });
-  }
- }
- history=history.slice(0,500);
- saveHistory();
-}
-function saveHistory(){
- LS.setItem("cryptoHistory",JSON.stringify(history));
-}
-function evaluateHistory(){
- const now=Date.now();
- for(const h of history){
-  const c=coins.find(x=>x.id===h.id);
-  if(!c||!c.current_price)continue;
-  for(const m of [15,30,60]){
-   if(h.checks[m]!==null||now-h.time<m*60000)continue;
-   const change=(c.current_price/h.price-1)*100;
-   h.checks[m]={
-    change,
-    success:h.type==="buy"?change>0:change<0,
-    time:now
-   };
-  }
- }
- saveHistory();
- renderHistory();
-}
-function renderHistory(){
- const checks=[];
- history.forEach(h=>[15,30,60].forEach(m=>{
-  if(h.checks[m]!==null)checks.push(h.checks[m]);
- }));
- const wins=checks.filter(x=>x.success).length;
- document.getElementById("evaluated").textContent=checks.length;
- document.getElementById("success").textContent=checks.length?Math.round(wins/checks.length*100)+"%":"–";
- document.getElementById("history").innerHTML=history.length?history.slice(0,30).map(h=>{
-  const results=[15,30,60].map(m=>{
-   const x=h.checks[m];
-   return x===null?m+" min: "+tr("pending"):m+" min: "+(x.success?"✓ ":"✕ ")+pct(x.change);
-  }).join(" · ");
-  return `<div class="history">
-   <b>${esc(h.name)}</b> · ${h.type==="buy"?tr("buyAt"):tr("sellAt")} · ${h.score}/100<br>
-   ${tr("price")}: ${fmt(h.price)} · ${new Date(h.time).toLocaleString()}<br>
-   ${results}
-  </div>`;
- }).join(""):tr("historyEmpty");
-}
-function clearHistory(){
- if(confirm(tr("clearConfirm"))){history=[];saveHistory();renderHistory()}
-}
-function toggleRevolut(id,checked){
- if(checked)revolut.add(id);else revolut.delete(id);
- LS.setItem("cryptoRevolut",JSON.stringify([...revolut]));
- updateStats();render();
-}
-function updateStats(){
- const valid=coins.filter(c=>c.analysis);
- document.getElementById("count").textContent=valid.length+"/100";
- document.getElementById("buycount").textContent=valid.filter(c=>c.analysis.buy>=75).length;
- document.getElementById("sellcount").textContent=valid.filter(c=>c.analysis.sell>=75).length;
- document.getElementById("revcount").textContent=revolut.size;
-}
 function render(){
- const q=document.getElementById("search").value.toLowerCase();
- const filter=document.getElementById("filter").value,sort=document.getElementById("sort").value;
- let arr=coins.filter(c=>c.name.toLowerCase().includes(q)||c.symbol.toLowerCase().includes(q));
- if(filter==="buy")arr=arr.filter(c=>c.analysis&&c.analysis.buy>=75);
- if(filter==="sell")arr=arr.filter(c=>c.analysis&&c.analysis.sell>=75);
- if(filter==="rev")arr=arr.filter(c=>revolut.has(c.id));
- if(filter==="data")arr=arr.filter(c=>c.analysis);
- arr.sort((a,b)=>{
-  const x=a.analysis,y=b.analysis;
-  if(sort==="buy")return (y?.buy??-1)-(x?.buy??-1);
-  if(sort==="sell")return (y?.sell??-1)-(x?.sell??-1);
-  if(sort==="change")return Math.abs(y?.momentum??0)-Math.abs(x?.momentum??0);
-  return (b.total_volume??0)-(a.total_volume??0);
- });
- document.getElementById("coins").innerHTML=arr.map(c=>{
-  const a=c.analysis,isRev=revolut.has(c.id);
-  if(!a)return `<div class="coin"><b>${esc(c.name)} (${esc(c.symbol.toUpperCase())})</b><p>${fmt(c.current_price)}</p><span class="badge yellow">${tr("noPair")}</span>
-  <label class="revolut"><input type="checkbox" ${isRev?"checked":""} onchange="toggleRevolut('${esc(c.id)}',this.checked)">${tr("revCheck")}</label></div>`;
-  const bc=a.buy>=75?"green":a.buy>=50?"yellow":"red";
-  const sc=a.sell>=75?"red":a.sell>=50?"yellow":"green";
-  return `<div class="coin">
-   <div class="top"><div><span class="name">${esc(c.name)}</span><br><span class="symbol">${esc(c.symbol.toUpperCase())} · ${esc(c.pair)}</span></div>
-   <span class="badge">${a.trend===1?tr("trendUp"):tr("trendDown")}</span></div>
-   <div class="price">${fmt(a.price)}</div>
-   <div class="scorebox">
-    <div class="scorecard"><small>${tr("buySignal")}</small><div class="score ${bc}">${a.buy}/100</div><div class="bar"><div class="fill" style="width:${a.buy}%"></div></div><small>${a.buy>=80?tr("strong"):a.buy>=75?tr("possibleBuy"):tr("wait")}</small></div>
-    <div class="scorecard"><small>${tr("sellSignal")}</small><div class="score ${sc}">${a.sell}/100</div><div class="bar"><div class="fill" style="width:${a.sell}%;background:#ff7373"></div></div><small>${a.sell>=80?tr("strong"):a.sell>=75?tr("possibleSell"):tr("hold")}</small></div>
-   </div>
-   <div class="details">
-    ${tr("rsi")}: ${a.rsi.toFixed(1)}<br>
-    ${tr("five")}: <span class="${a.momentum>=0?"green":"red"}">${pct(a.momentum)}</span><br>
-    ${tr("ratio")}: ${a.volumeR
+
+const search=document
+.getElementById("search")
+.value
+.toLowerCase();
+
+const container=
+document.getElementById("coins");
+
+let filtered=
+coins.filter(c =>
+c.name.toLowerCase().includes(search) ||
+c.symbol.toLowerCase().includes(search)
+);
+
+filtered.sort((a,b)=>
+scoreCoin(b)-scoreCoin(a)
+);
+
+container.innerHTML=
+filtered.map(c => {
+
+const score=
+scoreCoin(c);
+
+const signal=
+recommendation(score);
+
+return `
+<div class="coin">
+
+<div class="header">
+
+<div>
+<b>${c.name}</b><br>
+<small>${c.symbol.toUpperCase()}</small>
+</div>
+
+<div>
+#${c.market_cap_rank}
+</div>
+
+</div>
+
+<div class="price">
+$${c.current_price.toLocaleString()}
+</div>
+
+<div class="${
+c.price_change_percentage_24h>=0
+? 'green'
+: 'red'
+}">
+24h:
+${c.price_change_percentage_24h.toFixed(2)}%
+</div>
+
+<div class="score">
+Smart Score:
+${score}/100
+</div>
+
+<div class="signal ${signal.class}">
+${signal.text}
+</div>
+
+</div>
+`;
+
+}).join("");
+
+}
+
+async function loadData(){
+
+const status=
+document.getElementById("status");
+
+try{
+
+status.textContent=
+"Načítám kryptoměny...";
+
+const response=
+await fetch(
+"https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=30&page=1&sparkline=false"
+);
+
+if(!response.ok){
+throw new Error("API chyba");
+}
+
+coins=
+await response.json();
+
+render();
+
+status.textContent=
+"Aktualizováno: " +
+new Date().toLocaleTimeString();
+
+}
+catch(error){
+
+console.error(error);
+
+status.textContent=
+"⚠️ Nepodařilo se načíst data";
+
+}
+
+}
+
+loadData();
+
+setInterval(
+loadData,
+300000
+);
+
+</script>
+
+</body>
+</html>
