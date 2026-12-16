@@ -6,6 +6,27 @@
 
 <title>Krypto Radar PRO</title>
 
+#bestCoin{
+border:2px solid #22c55e;
+}
+
+#marketInfo{
+border:2px solid #3b82f6;
+}
+
+.coin{
+box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+
+.price{
+color:#ffffff;
+}
+
+body{
+max-width:900px;
+margin:auto;
+}
+  
 <style>
 
 *{
@@ -115,6 +136,18 @@ color:#94a3b8;
 <div class="panel" id="bestCoin">
 🏆 Hledám nejlepší příležitost...
 </div>
+<div class="panel">
+
+<div id="status" class="status">
+Načítám data...
+</div>
+
+<input
+id="search"
+placeholder="Hledat kryptoměnu..."
+oninput="render()">
+
+  </div>
   
 <div id="coins"></div>
 
@@ -131,7 +164,14 @@ else if(c.price_change_percentage_24h > 4) score += 15;
 else if(c.price_change_percentage_24h > 0) score += 8;
 
 if(c.market_cap_rank <= 10) score += 10;
+if(c.price_change_percentage_24h < -10){
+ score -= 20;
+}
 
+if(c.price_change_percentage_24h > 15){
+ score += 10;
+}
+  
 if(c.total_volume > 1000000000){
 score += 10;
 }
@@ -166,10 +206,10 @@ class:"red"
 
 function render(){
 
-const search=document
-.getElementById("search")
-.value
+const search =
+(document.getElementById("search")?.value || "")
 .toLowerCase();
+  
 
 const container=
 document.getElementById("coins");
