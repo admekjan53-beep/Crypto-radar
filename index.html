@@ -3,80 +3,194 @@
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Krypto radar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krypto radar PRO</title>
 <style>
-body {
-  background: #101827;
-  color: white;
-  font-family: Arial, sans-serif;
-  padding: 20px;
-}
-h1 { color: #43d9a3; }
-.card {
-  background: #1d2b40;
-  padding: 15px;
-  margin: 12px 0;
-  border-radius: 12px;
-}
-.price { font-size: 24px; font-weight: bold; }
-button {
-  background: #43d9a3;
-  border: none;
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-weight: bold;
-}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#101827;color:#fff;font-family:Arial,sans-serif}
+h1{color:#43d9a3;margin:8px 0}
+.sub{color:#9eafc3;font-size:13px}
+.panel{background:#1d2b40;padding:15px;border-radius:12px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#263950;padding:12px;border-radius:10px}
+.stat b{font-size:23px;display:block;margin-top:5px}
+input,select,button{padding:12px;border:0;border-radius:8px;font-size:14px}
+input,select{background:#263950;color:white;width:100%;margin:5px 0}
+button{background:#43d9a3;color:#102018;font-weight:bold}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.coin{background:#1d2b40;border-radius:11px;padding:13px;margin:10px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.name{font-weight:bold;font-size:16px}
+.symbol{color:#9eafc3;font-size:12px}
+.price{font-size:21px;font-weight:bold;margin:9px 0}
+.score{font-size:22px;font-weight:bold}
+.green{color:#43d9a3}.red{color:#ff7373}.yellow{color:#ffc45b}
+.tag{font-size:11px;font-weight:bold;padding:6px 9px;border-radius:6px;background:#34465d}
+.details{font-size:12px;color:#b5c3d4;line-height:1.8}
+.bar{height:7px;background:#34465d;border-radius:10px;margin:8px 0;overflow:hidden}
+.fill{height:100%;background:#43d9a3}
+small{color:#9eafc3}
 </style>
 </head>
 <body>
 
-<h1>🚀 Krypto radar</h1>
-<p>Automatické sledování kryptoměn</p>
+<h1>🚀 KRYPTO RADAR PRO</h1>
+<div class="sub">100 kryptoměn · automatická analýza · aktualizace 5 min</div>
 
-<div id="status">Načítám data...</div>
+<div class="panel">
+ <div id="status">Připojuji tržní data...</div>
+ <div class="stats">
+  <div class="stat">Sledované měny<b id="count">0</b></div>
+  <div class="stat">Kupní signály<b class="green" id="buys">0</b></div>
+  <div class="stat">Prodejní signály<b class="red" id="sells">0</b></div>
+  <div class="stat">Nejvyšší skóre<b id="best">–</b></div>
+ </div>
+ <p><small id="updated">Čekám na data</small></p>
+ <button onclick="loadData()">↻ Aktualizovat nyní</button>
+</div>
+
+<div class="panel">
+ <input id="search" placeholder="Hledat kryptoměnu..." oninput="render()">
+ <div class="controls">
+  <select id="sort" onchange="render()">
+   <option value="score">Nejlepší skóre</option>
+   <option value="market_cap">Tržní kapitalizace</option>
+   <option value="change1h">Změna za 1 hodinu</option>
+   <option value="change24h">Změna za 24 hodin</option>
+   <option value="volume">Objem obchodů</option>
+  </select>
+  <select id="filter" onchange="render()">
+   <option value="all">Všechny signály</option>
+   <option value="buy">Kupní signály</option>
+   <option value="sell">Prodejní signály</option>
+   <option value="neutral">Neutrální</option>
+  </select>
+ </div>
+</div>
+
 <div id="coins"></div>
 
+<div class="panel">
+ <b>📊 Jak funguje hodnocení?</b>
+ <p class="green">80–100: Silný kupní signál</p>
+ <p class="green">65–79: Kupní signál</p>
+ <p>45–64: Neutrální</p>
+ <p class="yellow">30–44: Prodejní varování</p>
+ <p class="red">0–29: Silný prodejní signál</p>
+ <small>Skóre je technický indikátor, nikoliv předpověď ani záruka zisku. Vychází z cenového momenta a poměru objemu obchodů k tržní kapitalizaci.</small>
+</div>
+
 <script>
-const coins = ["bitcoin", "ethereum", "solana", "origintrail", "cron​​os"];
+let coinsData=[];
 
-async function update() {
-  document.getElementById("status").innerText =
-    "Poslední kontrola: " + new Date().toLocaleTimeString("cs-CZ");
+function clamp(x,min,max){return Math.max(min,Math.min(max,x))}
+function scoreCoin(c){
+ const h1=c.price_change_percentage_1h_in_currency ?? 0;
+ const h24=c.price_change_percentage_24h_in_currency ?? 0;
+ const d7=c.price_change_percentage_7d_in_currency ?? 0;
+ const ratio=c.market_cap>0?c.total_volume/c.market_cap:0;
 
-  try {
-    const url = "https://api.coingecko.com/api/v3/simple/price?ids=" +
-      coins.join(",") + "&vs_currencies=usd&include_24hr_change=true";
+ const s1=50+clamp(h1,-5,5)*10;
+ const s24=50+clamp(h24,-20,20)*2.5;
+ const s7=50+clamp(d7,-40,40)*1.25;
+ const vol=clamp(ratio/0.30*100,0,100);
 
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Chyba API");
-
-    const data = await response.json();
-
-    document.getElementById("coins").innerHTML = coins.map(id => {
-      const coin = data[id];
-      if (!coin) return "";
-
-      const change = coin.usd_24h_change;
-      return `
-        <div class="card">
-          <h3>${id.toUpperCase()}</h3>
-          <div class="price">$${coin.usd}</div>
-          <p style="color:${change >= 0 ? '#43d9a3' : '#ff6868'}">
-            ${change.toFixed(2)} % za 24 hodin
-          </p>
-        </div>`;
-    }).join("");
-
-  } catch (error) {
-    document.getElementById("status").innerText =
-      "Nepodařilo se načíst data. Zkusíme to znovu.";
-  }
+ return Math.round(clamp(s1*.30+s24*.35+s7*.20+vol*.15,0,100));
 }
 
-update();
-setInterval(update, 5 * 60 * 1000);
-</script>
+function signal(s){
+ if(s>=80)return ["SILNÝ NÁKUP","green"];
+ if(s>=65)return ["NÁKUP","green"];
+ if(s>=45)return ["NEUTRÁLNÍ","yellow"];
+ if(s>=30)return ["VAROVÁNÍ","yellow"];
+ return ["PRODEJ","red"];
+}
 
+function money(n){
+ if(n==null)return "–";
+ return new Intl.NumberFormat("cs-CZ",{maximumFractionDigits:n<1?6:2}).format(n)+" $";
+}
+function compact(n){
+ if(!n)return "–";
+ return new Intl.NumberFormat("cs-CZ",{notation:"compact",maximumFractionDigits:2}).format(n)+" $";
+}
+function percent(n){
+ if(n==null)return "–";
+ return (n>0?"+":"")+n.toFixed(2)+" %";
+}
+function safe(s){
+ return String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+}
+
+async function loadData(){
+ const status=document.getElementById("status");
+ status.textContent="⏳ Aktualizuji tržní data...";
+ try{
+  const url="https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false&price_change_percentage=1h%2C24h%2C7d";
+  const response=await fetch(url);
+  if(!response.ok)throw Error("API odpovědělo: "+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data)||!data.length)throw Error("Prázdná data");
+  coinsData=data.map(c=>({...c,score:scoreCoin(c)}));
+  document.getElementById("updated").textContent="Poslední aktualizace: "+new Date().toLocaleTimeString("cs-CZ");
+  status.textContent="🟢 Tržní data načtena";
+  updateStats();
+  render();
+ }catch(e){
+  status.textContent="⚠️ Chyba načítání: "+e.message+". Zkus aktualizovat později.";
+ }
+}
+
+function updateStats(){
+ document.getElementById("count").textContent=coinsData.length;
+ document.getElementById("buys").textContent=coinsData.filter(c=>c.score>=65).length;
+ document.getElementById("sells").textContent=coinsData.filter(c=>c.score<30).length;
+ const best=[...coinsData].sort((a,b)=>b.score-a.score)[0];
+ document.getElementById("best").textContent=best?best.symbol.toUpperCase()+" "+best.score:"–";
+}
+
+function render(){
+ const query=document.getElementById("search").value.toLowerCase();
+ const sort=document.getElementById("sort").value;
+ const filter=document.getElementById("filter").value;
+
+ let list=coinsData.filter(c=>
+  c.name.toLowerCase().includes(query)||c.symbol.toLowerCase().includes(query)
+ );
+ if(filter==="buy")list=list.filter(c=>c.score>=65);
+ if(filter==="sell")list=list.filter(c=>c.score<30);
+ if(filter==="neutral")list=list.filter(c=>c.score>=30&&c.score<65);
+
+ list.sort((a,b)=>{
+  const fields={score:"score",market_cap:"market_cap",change1h:"price_change_percentage_1h_in_currency",change24h:"price_change_percentage_24h_in_currency",volume:"total_volume"};
+  return (b[fields[sort]]??-Infinity)-(a[fields[sort]]??-Infinity);
+ });
+
+ document.getElementById("coins").innerHTML=list.map(c=>{
+  const [label,color]=signal(c.score);
+  const h1=c.price_change_percentage_1h_in_currency;
+  const h24=c.price_change_percentage_24h_in_currency;
+  const d7=c.price_change_percentage_7d_in_currency;
+  return `<div class="coin">
+   <div class="top">
+    <div><span class="name">${safe(c.name)}</span><br><span class="symbol">${safe(c.symbol.toUpperCase())} · #${c.market_cap_rank??"–"}</span></div>
+    <div style="text-align:right"><span class="score ${color}">${c.score}/100</span><br><span class="tag">${label}</span></div>
+   </div>
+   <div class="price">${money(c.current_price)}</div>
+   <div class="bar"><div class="fill" style="width:${c.score}%"></div></div>
+   <div class="details">
+    1 hodina: <span class="${h1>=0?"green":"red"}">${percent(h1)}</span><br>
+    24 hodin: <span class="${h24>=0?"green":"red"}">${percent(h24)}</span><br>
+    7 dní: <span class="${d7>=0?"green":"red"}">${percent(d7)}</span><br>
+    Objem obchodů: ${compact(c.total_volume)}<br>
+    Tržní kapitalizace: ${compact(c.market_cap)}
+   </div>
+  </div>`;
+ }).join("")||"<p>Žádné měny neodpovídají filtru.</p>";
+}
+
+loadData();
+setInterval(loadData,5*60*1000);
+</script>
 </body>
 </html>
