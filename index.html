@@ -109,6 +109,10 @@ hr{border:0;border-top:1px solid #34465d;margin:12px 0}
 </div>
 
 <script>
+window.addEventListener("error",e=>{const st=document.getElementById("status");if(st)st.textContent="⚠️ JS chyba: "+e.message});
+window.addEventListener("unhandledrejection",e=>{const st=document.getElementById("status");if(st)st.textContent="⚠️ Chyba: "+(e.reason&&e.reason.message||e.reason)});
+const LS=(()=>{const mem={};let ok=true;try{localStorage.setItem("_t","1");localStorage.removeItem("_t")}catch(e){ok=false}
+ return {getItem:k=>ok?localStorage.getItem(k):(mem[k]??null),setItem:(k,v)=>{if(ok){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}else mem[k]=v}}})();
 const T={
 cs:{
 subtitle:"100 kryptoměn · technická analýza · 5 minut",
@@ -193,18 +197,18 @@ minutes:"Min.",price:"Preis",clearConfirm:"Den gesamten Signalverlauf wirklich l
 }
 };
 
-let lang=localStorage.getItem("cryptoLang")||"cs";
+let lang=LS.getItem("cryptoLang")||"cs";
 let coins=[];
 let pairs={};
 let busy=false;
-let revolut=new Set(JSON.parse(localStorage.getItem("cryptoRevolut")||"[]"));
-let history=JSON.parse(localStorage.getItem("cryptoHistory")||"[]");
+let revolut=new Set(JSON.parse(LS.getItem("cryptoRevolut")||"[]"));
+let history=JSON.parse(LS.getItem("cryptoHistory")||"[]");
 const HOSTS=["https://api.binance.com/api/v3/","https://data-api.binance.vision/api/v3/"];
 let API=HOSTS[0];
 
 function tr(k){return T[lang][k]||T.cs[k]||k}
 function setLanguage(v){
- lang=v;localStorage.setItem("cryptoLang",v);
+ lang=v;LS.setItem("cryptoLang",v);
  document.documentElement.lang=v;translate();render();renderHistory();
 }
 function translate(){
@@ -325,7 +329,7 @@ function recordSignals(){
  saveHistory();
 }
 function saveHistory(){
- localStorage.setItem("cryptoHistory",JSON.stringify(history));
+ LS.setItem("cryptoHistory",JSON.stringify(history));
 }
 function evaluateHistory(){
  const now=Date.now();
@@ -370,7 +374,7 @@ function clearHistory(){
 }
 function toggleRevolut(id,checked){
  if(checked)revolut.add(id);else revolut.delete(id);
- localStorage.setItem("cryptoRevolut",JSON.stringify([...revolut]));
+ LS.setItem("cryptoRevolut",JSON.stringify([...revolut]));
  updateStats();render();
 }
 function updateStats(){
@@ -412,17 +416,4 @@ function render(){
    <div class="details">
     ${tr("rsi")}: ${a.rsi.toFixed(1)}<br>
     ${tr("five")}: <span class="${a.momentum>=0?"green":"red"}">${pct(a.momentum)}</span><br>
-    ${tr("ratio")}: ${a.volumeRatio.toFixed(2)}×<br>
-    ${tr("ema20")}: ${fmt(a.e20)}<br>
-    ${tr("ema50")}: ${fmt(a.e50)}<br>
-    ${tr("support")}: ${fmt(a.support)}<br>
-    ${tr("resistance")}: ${fmt(a.resistance)}<br>
-    ${tr("day")}: ${pct(c.price_change_percentage_24h)}
-   </div>
-   <label class="revolut"><input type="checkbox" ${isRev?"checked":""} onchange="toggleRevolut('${esc(c.id)}',this.checked)">${tr("revCheck")}</label>
-  </div>`;
- }).join("")||tr("noResults");
-}
-async function pickApi(){
- for(const h of HOSTS){
-  try{await g
+    ${tr("ratio")}: ${a.volumeR
